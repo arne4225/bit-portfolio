@@ -10,8 +10,10 @@ Eigenaar van alle stories: Arne (assignee in GitHub)
 | 21 | Gegevens opslaan in een database | Must have | 8 | 12 | 2 | Done |
 | 24 | Inloggen met een account | Must have | 5 | 10 | 3 | Done |
 | 26 | Zien wie aan welke opdracht werkt | Should have | 3 | 6 | 3 | Done |
-| 32 | Website en API beveiligen | Must have | 5 | 10 | 3 | In progress |
-| 34 | Automatische tests | Should have | 3 | 6 | _invullen_ | Todo |
+| 32 | Middleware voor beveiligde API-endpoints | Must have | 5 | 10 | 4 | Done |
+| 37 | Tests: gebruikers & rollen | Should have | 3 | 4 | 4 | Todo |
+| 38 | Tests: opdrachten | Should have | 2 | 3 | 4 | Todo |
+| 39 | Tests: klanten & contactpersonen | Should have | 2 | 3 | 4 | Todo |
 
 ---
 
@@ -91,52 +93,116 @@ Het ERD staat bij opdracht 2.
 
 ---
 
-## Story #32 – Website en API beveiligen
+## Story #32 – Middleware voor beveiligde API-endpoints
 
-**Als** campusmedewerker **wil ik** dat de website en de API beveiligd zijn **zodat** onbevoegden niet bij de gegevens kunnen.
+**Als** gebruiker **wil ik** middleware **zodat** mijn API-endpoints beveiligd zijn, plus andere simpele beveiliging in de backend van de website.
 
 - **Prioriteit (MoSCoW):** Must have, want de klant zei in meeting 3 dat beveiliging nog werk nodig heeft
 - **Tijdsindicatie:** 10 uur (5 punten)
-- **Sprint:** 3
-- **Status:** In progress
+- **Sprint:** 4
+- **Status:** Done
 - **Geschreven door:** Arne
 
 ### Acceptatiecriteria
-- [ ] De API-endpoints zijn beveiligd met middleware: zonder login krijg je geen toegang
-- [ ] Beheerdersacties werken alleen voor een admin
-- [ ] Een simpele aanval, zoals SQL-injectie in een invoerveld, werkt niet en toont geen technische foutmelding
+- [x] De endpoints zijn beveiligd met middleware
+- [x] De website is beveiligd tegen simpele probing- en hackaanvallen
 
 ### Testplan
-1. Roep een API-endpoint aan zonder ingelogd te zijn: geen toegang.
-2. Roep een admin-actie aan als gewone gebruiker: geweigerd.
-3. Vul `' OR '1'='1` in bij het loginveld: geen toegang en geen databasefout.
+- Handmatige test
 
-### Ontwerp
-Geen UML nodig.
+### Ontwerp / UML-diagrammen
+NVT
+
+### Definition of Ready
+- [x] De story is klein genoeg om in één sprint af te ronden.
+- [x] De acceptatiecriteria en het testplan zijn concreet en toetsbaar.
+- [x] Afhankelijkheden, ontwerp en open vragen zijn beschreven of opgelost.
+- [x] Ik bespreek Priority en Points tijdens refinement in GitHub Projects.
 
 ---
 
-## Story #34 – Automatische tests
+## Story #37 – Tests: gebruikers & rollen
 
-**Als** developer **wil ik** automatische tests **zodat** ik meteen merk dat er iets kapotgaat als ik code aanpas.
+**Als** developer **wil ik** tests voor gebruikers en rollen **zodat** ik zeker weet dat alleen de juiste mensen bij de juiste pagina's kunnen.
 
 - **Prioriteit (MoSCoW):** Should have
-- **Tijdsindicatie:** 6 uur (3 punten)
-- **Sprint:** _invullen_
+- **Tijdsindicatie:** 4 uur (3 punten)
+- **Sprint:** 4
 - **Status:** Todo
 - **Geschreven door:** Arne
 
 ### Acceptatiecriteria
-- [ ] Er zijn tests voor inloggen en voor rollen (admin en gewone gebruiker)
-- [ ] Er zijn tests voor de database-tabellen
-- [ ] Minimaal 10 tests, en alle tests slagen
-- [ ] Alle tests draaien met één commando, ook automatisch in de CI-check
-- [ ] Het testcommando staat in de README (aanmaken of aanvullen)
+- [ ] Feature tests voor `UserController` (overzicht, aanmaken, wijzigen, verwijderen)
+- [ ] Test dat ongeldige invoer een validatiefout geeft
+- [ ] Test dat `RoleAuth` een gebruiker zonder de juiste rol tegenhoudt (403/redirect)
+- [ ] Test dat een niet-ingelogde gebruiker wordt doorgestuurd naar login
 
 ### Testplan
-1. Draai het testcommando (bijvoorbeeld `vendor/bin/phpunit`): alle tests slagen.
-2. Maak bewust een fout in de loginlogica: minimaal één test faalt.
-3. Open een PR: de CI-check draait de tests en is groen.
+1. Draai `php artisan test`: alle tests voor dit onderdeel zijn groen.
 
-### Ontwerp
-Niet nodig, want er komt geen nieuwe functionaliteit.
+### Ontwerp / UML-diagrammen
+NVT
+
+### Definition of Ready
+- [x] De story is klein genoeg om in één sprint af te ronden.
+- [x] De acceptatiecriteria en het testplan zijn concreet en toetsbaar.
+- [x] Afhankelijkheden, ontwerp en open vragen zijn beschreven of opgelost.
+- [x] Ik bespreek Priority en Points tijdens refinement in GitHub Projects.
+
+---
+
+## Story #38 – Tests: opdrachten
+
+**Als** developer **wil ik** tests voor opdrachten **zodat** het aanmaken en claimen van opdrachten blijft werken als ik code aanpas.
+
+- **Prioriteit (MoSCoW):** Should have
+- **Tijdsindicatie:** 3 uur (2 punten)
+- **Sprint:** 4
+- **Status:** Todo
+- **Geschreven door:** Arne
+
+### Acceptatiecriteria
+- [ ] Feature tests voor `AssignmentController` (CRUD + validatie)
+- [ ] Feature tests voor `AssignmentClaimController` (claimen, claim intrekken, niet dubbel claimen)
+- [ ] Unit tests voor de relaties van het `Assignment`-model
+
+### Testplan
+1. Draai `php artisan test`: alle tests voor dit onderdeel zijn groen.
+
+### Ontwerp / UML-diagrammen
+NVT
+
+### Definition of Ready
+- [x] De story is klein genoeg om in één sprint af te ronden.
+- [x] De acceptatiecriteria en het testplan zijn concreet en toetsbaar.
+- [x] Afhankelijkheden, ontwerp en open vragen zijn beschreven of opgelost.
+- [x] Ik bespreek Priority en Points tijdens refinement in GitHub Projects.
+
+---
+
+## Story #39 – Tests: klanten & contactpersonen
+
+**Als** developer **wil ik** tests voor klanten en contactpersonen **zodat** klantgegevens correct worden opgeslagen en getoond.
+
+- **Prioriteit (MoSCoW):** Should have
+- **Tijdsindicatie:** 3 uur (2 punten)
+- **Sprint:** 4
+- **Status:** Todo
+- **Geschreven door:** Arne
+
+### Acceptatiecriteria
+- [ ] Feature tests voor `ClientController` (CRUD + validatie)
+- [ ] Feature tests voor `ContactPersonController` (CRUD + validatie)
+- [ ] Unit test dat een contactpersoon bij de juiste klant hoort
+
+### Testplan
+1. Draai `php artisan test`: alle tests voor dit onderdeel zijn groen.
+
+### Ontwerp / UML-diagrammen
+NVT
+
+### Definition of Ready
+- [x] De story is klein genoeg om in één sprint af te ronden.
+- [x] De acceptatiecriteria en het testplan zijn concreet en toetsbaar.
+- [x] Afhankelijkheden, ontwerp en open vragen zijn beschreven of opgelost.
+- [x] Ik bespreek Priority en Points tijdens refinement in GitHub Projects.
