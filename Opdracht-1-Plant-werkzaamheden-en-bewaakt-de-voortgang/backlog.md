@@ -14,6 +14,7 @@ Eigenaar van alle stories: Arne (assignee in GitHub)
 | 37 | Tests: gebruikers & rollen | Should have | 3 | 4 | 4 | Todo |
 | 38 | Tests: opdrachten | Should have | 2 | 3 | 4 | Todo |
 | 39 | Tests: klanten & contactpersonen | Should have | 2 | 3 | 4 | Todo |
+| 41 | Tags, keywords en sources beheren | Should have | 5 | 8 | 4 | In progress |
 
 ---
 
@@ -197,6 +198,38 @@ NVT
 
 ### Testplan
 1. Draai `php artisan test`: alle tests voor dit onderdeel zijn groen.
+
+### Ontwerp / UML-diagrammen
+NVT
+
+### Definition of Ready
+- [x] De story is klein genoeg om in één sprint af te ronden.
+- [x] De acceptatiecriteria en het testplan zijn concreet en toetsbaar.
+- [x] Afhankelijkheden, ontwerp en open vragen zijn beschreven of opgelost.
+- [x] Ik bespreek Priority en Points tijdens refinement in GitHub Projects.
+
+---
+
+## Story #41 – Tags, keywords en sources beheren
+
+**Als** beheerder **wil ik** tags, keywords en sources kunnen beheren (bekijken, aanmaken, wijzigen, verwijderen) **zodat** ik opdrachten kan categoriseren en kan bepalen waar en waarop gezocht wordt.
+
+- **Prioriteit (MoSCoW):** Should have
+- **Tijdsindicatie:** 8 uur (5 punten)
+- **Sprint:** 4
+- **Status:** In progress
+- **Geschreven door:** Arne
+
+### Acceptatiecriteria
+- [ ] Alleen ingelogde gebruikers kunnen bij deze pagina's.
+- [ ] Tags: `name` is verplicht, uniek en maximaal 50 tekens. Als ik een tag verwijder, wordt hij ook van alle koppelingen verwijderd.
+- [ ] Keywords: `word` is verplicht, uniek en maximaal 50 tekens.
+- [ ] Sources: `name` is verplicht (maximaal 100 tekens), `url` is verplicht, geldig en uniek, en `active` staat standaard aan.
+- [ ] Bij ongeldige invoer krijg ik een foutmelding en wordt er niets opgeslagen.
+
+### Testplan
+1. Maak de tests voor de controllers en de models die je hier moet gebruiken.
+2. Draai `php artisan test`: alle tests voor dit onderdeel zijn groen.
 
 ### Ontwerp / UML-diagrammen
 NVT
