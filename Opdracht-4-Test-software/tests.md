@@ -1,27 +1,27 @@
 # Testen – Campus overzichts tool
 
-Dit document heeft twee delen:
-
-1. **Handmatige testscenario's** voor 3 user stories. Iemand anders kan deze stap voor stap uitvoeren.
-2. **Geautomatiseerde tests**: de feature tests en unit tests die nu in het project zitten.
+Hoe ik de app test: een paar handmatige scenario's die iemand anders kan nalopen, plus de geautomatiseerde tests (Pest) die in het project zitten.
 
 ---
 
-## 1. Handmatige testscenario's
+## 1. Handmatig testen
 
-### Voorbereiding (voor alle scenario's)
+### Klaarzetten
 
-1. Zet een schone database klaar met testdata: `php artisan migrate:fresh --seed`
-2. Start de applicatie: `composer run dev` en open `http://localhost:8000`
-3. Deze accounts bestaan na het seeden:
+```bash
+php artisan migrate:fresh --seed
+composer run dev   # daarna naar http://localhost:8000
+```
 
-| Account | Wachtwoord | Rol |
-|---|---|---|
-| `admin@example.com` | `password` | admin |
-| `test@example.com` | `password` | municipality (gewone medewerker) |
+Na het seeden heb je twee accounts (wachtwoord is bij allebei `password`):
 
-4. Er is geen uitlogknop. Gebruik daarom **voor elk account een eigen privévenster**.
-5. Sommige stappen roepen de API aan. Dat doe je in de browserconsole (F12 → Console) op de pagina `/login`. Ververs `/login` eerst nadat je bent ingelogd, en plak dan dit hulpje in de console:
+- `admin@example.com`: admin
+- `test@example.com`: gewone medewerker (`municipality`)
+
+Een paar tips:
+
+- De uitlogknop doet nog niet echt iets, dus gebruik **per account een eigen privévenster**.
+- Voor de API-stappen plak je dit in de console (F12) op een pagina van de app, bijvoorbeeld `/login` (ververs de pagina eerst als je net bent ingelogd):
 
 ```js
 const api = (method, url, body) => fetch(url, {
@@ -35,100 +35,78 @@ const api = (method, url, body) => fetch(url, {
 }).then(async r => console.log(r.status, await r.text()));
 ```
 
-Daarna kun je bijvoorbeeld `api('GET', '/api/users')` typen. Je ziet de statuscode en het antwoord.
+- Krijg je ineens een **429**? Dan heb je te vaak ingelogd of geregistreerd (max 5 keer per minuut). Even een minuutje wachten.
 
-6. Inloggen en registreren mag maximaal **5 keer per minuut** (dat is beveiliging, zie scenario C). Krijg je onverwacht een 429-fout? Wacht dan 1 minuut.
+### A – Inloggen en goedkeuren (story #24)
 
----
+1. Ga naar `/dashboard` zonder in te loggen → je komt op `/login`.
+2. Log in met een fout wachtwoord → foutmelding.
+3. Maak via `/signup` een nieuw account aan en log daarmee in → `/dashboard` geeft **403**, want het account is nog `pending`.
+4. Als `test@example.com`: `api('GET', '/api/users')` → **403**, alleen de admin mag accounts beheren.
+5. Als admin: zoek het id van het nieuwe account op met `api('GET', '/api/users')` en keur het goed met `api('PATCH', '/api/users/<id>', { role: 'municipality' })`.
+6. Log opnieuw in met het nieuwe account → het dashboard werkt nu.
 
-### Scenario A – Story #24: Inloggen met een account
+### B – Opdrachten claimen (story #26)
 
-**Doel:** alleen goedgekeurde mensen kunnen de website gebruiken.
+1. Als `test@example.com`: maak een opdracht aan met `api('POST', '/api/assignments', { title: 'Testopdracht' })` en claim hem met `api('POST', '/api/assignment-claims', { assignment_id: <id>, user_id: <jouw id> })` → **201**.
+2. Als admin: probeer dezelfde opdracht te claimen → **422**, "already been claimed".
+3. Als admin: `api('GET', '/api/assignment-claims?user_id=<id van test>')` → je ziet wie de opdracht heeft.
+4. Als `test@example.com`: trek de claim in met `api('DELETE', '/api/assignment-claims/<claimId>')` → **204**.
+5. Als admin: nog een keer claimen → nu lukt het wel.
 
-| # | Stap | Verwacht resultaat | OK? |
-|---|---|---|---|
-| A1 | Open `/dashboard` zonder in te loggen | Je wordt doorgestuurd naar `/login` | |
-| A2 | Log in met `test@example.com` en een **fout** wachtwoord | Foutmelding, je blijft op de loginpagina | |
-| A3 | Ga naar `/signup` en maak een account aan, bijvoorbeeld `nieuw@example.com` met wachtwoord `welkom123` | Account is aangemaakt, je gaat naar de loginpagina | |
-| A4 | Log in met het nieuwe account en open `/dashboard` | **403 Forbidden**: het account is nog niet goedgekeurd | |
-| A5 | Log in als `test@example.com` (nieuw privévenster) en voer `api('GET', '/api/users')` uit | **403**: een gewone medewerker mag geen accounts beheren | |
-| A6 | Log in als `admin@example.com` (nieuw privévenster) en voer `api('GET', '/api/users')` uit. Zoek het `id` van `nieuw@example.com` | 200, lijst met alle gebruikers | |
-| A7 | Keur het account goed als admin: `api('PATCH', '/api/users/<id>', { role: 'municipality' })` | 200, de rol is nu `municipality` | |
-| A8 | Log opnieuw in met `nieuw@example.com` en open `/dashboard` | Het dashboard is zichtbaar | |
+### C – Beveiliging (story #32)
 
----
-
-### Scenario B – Story #26: Zien wie aan welke opdracht werkt
-
-**Doel:** een medewerker kan een opdracht claimen, en anderen zien wie hem heeft geclaimd.
-
-Log in als `admin@example.com` en zoek met `api('GET', '/api/users')` het `id` van `test@example.com` op. Dit noemen we hieronder `<testId>`.
-
-| # | Stap | Verwacht resultaat | OK? |
-|---|---|---|---|
-| B1 | Log in als `test@example.com`. Maak een opdracht aan: `api('POST', '/api/assignments', { title: 'Testopdracht' })`. Noteer het `id` | 201, de opdracht is aangemaakt | |
-| B2 | Claim de opdracht: `api('POST', '/api/assignment-claims', { assignment_id: <opdrachtId>, user_id: <testId> })`. Noteer het `id` van de claim | 201, status is `claimed` | |
-| B3 | Ga naar het admin-venster en claim **dezelfde** opdracht nog een keer, met het id van de admin | **422**: "This assignment has already been claimed." | |
-| B4 | Bekijk als admin de claims van de testgebruiker: `api('GET', '/api/assignment-claims?user_id=<testId>')` | De claim van B2 staat in de lijst, met `test@example.com` als gebruiker | |
-| B5 | Trek als `test@example.com` de claim in: `api('DELETE', '/api/assignment-claims/<claimId>')` | 204, de claim is weg | |
-| B6 | Probeer B3 opnieuw | 201: de opdracht is weer vrij en kan geclaimd worden | |
-
----
-
-### Scenario C – Story #32: Middleware en beveiliging
-
-**Doel:** de API is afgeschermd en simpele aanvallen werken niet.
-
-| # | Stap | Verwacht resultaat | OK? |
-|---|---|---|---|
-| C1 | Open `/login` in een nieuw privévenster, **niet** inloggen. Voer `api('GET', '/api/assignments')` uit | **401 Unauthorized** | |
-| C2 | Log in met een `pending`-account (uit A3, of maak een nieuw account aan) en voer `api('GET', '/api/assignments')` uit | **403 Forbidden** | |
-| C3 | Log in als `test@example.com` en voer `api('GET', '/api/assignments')` uit | 200, je ziet de opdrachten | |
-| C4 | Voer als `test@example.com` `api('DELETE', '/api/users/1')` uit | **403**, de gebruiker bestaat nog | |
-| C5 | Registreer in een niet-ingelogd venster een account dat zichzelf admin probeert te maken: `api('POST', '/api/users', { first_name: 'Hacker', last_name: 'X', email: 'hacker@example.com', password: 'welkom123', role: 'admin' })`. Controleer daarna als admin de rol van dit account | 201, maar de rol is **`pending`**, niet `admin` | |
-| C6 | Bekijk als admin één gebruiker: `api('GET', '/api/users/1')` | Er staat **geen** wachtwoord in het antwoord | |
-| C7 | Probeer in een niet-ingelogd venster 6 keer binnen een minuut in te loggen met een fout wachtwoord | De 6e poging geeft **429 Too Many Requests** (rate limit). Je ziet dit in F12 → Network | |
-
-> Let op bij C7: wacht daarna 1 minuut voordat je verder test, anders blijf je geblokkeerd.
+1. Niet ingelogd: `api('GET', '/api/assignments')` → **401**.
+2. Met een `pending` account: hetzelfde → **403**.
+3. Als `test@example.com`: `api('DELETE', '/api/users/1')` → **403**.
+4. Niet ingelogd: registreer jezelf als admin met `api('POST', '/api/users', { first_name: 'Hacker', last_name: 'X', email: 'hacker@example.com', password: 'welkom123', role: 'admin' })` → het account wordt wel aangemaakt, maar krijgt rol `pending`.
+5. Als admin: `api('GET', '/api/users/1')` → er staat geen wachtwoord in het antwoord.
+6. Log 6 keer snel achter elkaar in met een fout wachtwoord → de 6e keer krijg je **429**.
 
 ---
 
 ## 2. Geautomatiseerde tests
 
-Het project gebruikt **Pest** (Laravel 13). Elke test draait op een lege SQLite-database in het geheugen (`RefreshDatabase`), dus de echte database wordt nooit aangeraakt. Testdata wordt per test aangemaakt met factories.
+Alles draaien: `php artisan test`
 
-Alle tests uitvoeren: `php artisan test`
+De tests gebruiken **Pest** en een lege SQLite-database in het geheugen, dus je echte data blijft heel. Testdata maak ik per test aan met factories.
 
-### Wat is het verschil?
+- **Feature tests** sturen een echt verzoek naar de API en kijken naar het antwoord en de database.
+- **Unit tests** testen een model los, zonder verzoek.
 
-- **Feature test:** stuurt een echt HTTP-verzoek naar de app en controleert het antwoord (statuscode en JSON) en de database. Test een hele functie van begin tot eind.
-- **Unit test:** test één klein stukje code los, hier het `Assignment`-model, zonder HTTP-verzoek.
+### Wat er getest wordt
 
-### Overzicht
+| Bestand | Tests | Waar het over gaat |
+|---|---|---|
+| Feature/UserControllerTest | 27 | Inloggen, registreren (altijd `pending`), rate limit, gebruikers beheren als admin |
+| Feature/AssignmentControllerTest | 24 | Opdrachten maken, wijzigen, verwijderen, filteren en zoeken, validatie |
+| Feature/AssignmentClaimControllerTest | 23 | Claimen, niet dubbel claimen, toewijzen aan een opdrachtnemer, intrekken |
+| Feature/SourceControllerTest | 24 | Bronnen beheren, aan/uit zetten, geen dubbele of foute URL's |
+| Feature/TagControllerTest | 19 | Tags beheren, geen dubbele namen, verwijderen haalt koppelingen weg |
+| Feature/UserFavoriteControllerTest | 19 | Favorieten toevoegen en weghalen, je ziet alleen je eigen favorieten |
+| Feature/KeywordControllerTest | 18 | Zoekwoorden beheren, geen dubbele woorden |
+| Feature/ResourceApiRoutesTest | 2 | De routes voor klanten, opdrachtnemers en contactpersonen bestaan en werken |
+| Feature/RelationalTableMigrationsTest | 1 | De koppeltabellen worden goed aangemaakt |
+| Unit/AssignmentTest | 8 | Relaties van een opdracht en de zoekfuncties `withTag` en `search` |
+| Unit/SourceTest | 7 | Standaard actief, geen dubbele URL's |
+| Unit/TagTest | 6 | Koppelingen met opdrachten, klanten en opdrachtnemers |
+| Unit/KeywordTest | 4 | Opslaan en geen dubbele woorden |
 
-| Bestand | Soort | Aantal | Wat wordt getest | Story |
-|---|---|---|---|---|
-| `tests/Feature/UserControllerTest.php` | Feature | 27 | Inloggen (ook rate limit), registreren (nieuwe gebruiker is altijd `pending`), gebruikers bekijken, wijzigen en verwijderen, alleen admin heeft toegang | #37 |
-| `tests/Feature/AssignmentControllerTest.php` | Feature | 24 | Opdrachten aanmaken, bekijken, wijzigen en verwijderen, filteren en zoeken, validatie (geen titel, foute status, dubbele `source_url`), toegang per rol | #38 |
-| `tests/Feature/AssignmentClaimControllerTest.php` | Feature | 23 | Opdracht claimen, niet dubbel claimen, toewijzen aan een opdrachtnemer, claim intrekken, de status van de opdracht verandert mee | #38 |
-| `tests/Unit/AssignmentTest.php` | Unit | 8 | Relaties van een opdracht (klant, contactpersoon, tags, claim, favorieten) en de zoekfuncties `withTag` en `search` | #38 |
+Bij bijna elke controller test ik hetzelfde rijtje:
 
-### Hoe de tests zijn opgebouwd
+- werkt het voor wie het mag (`municipality` / `admin`)?
+- wordt het geweigerd voor wie niet ingelogd is (401) of nog `pending` is (403)?
+- wordt foute invoer tegengehouden (422), en klopt een 404 als iets niet bestaat?
 
-- Elke test volgt **Arrange → Act → Assert**: data klaarzetten, verzoek sturen, resultaat controleren.
-- Ik test zowel **positief** (het werkt voor wie het mag) als **negatief** (het wordt geweigerd voor wie het niet mag). Bij een weigering controleer ik ook dat er in de database niets is veranderd.
-- Om te controleren of de tests echt fouten vinden, heb ik de code expres kapot gemaakt. Ik heb bijvoorbeeld de standaardrol van een nieuwe gebruiker veranderd van `pending` naar `admin`. De tests die daarover gaan werden toen rood.
+Elke test is opgebouwd als **Arrange → Act → Assert**: data klaarzetten, verzoek doen, resultaat checken. Om te zien of de tests echt iets vangen heb ik de code expres kapot gemaakt (bijvoorbeeld nieuwe gebruikers standaard `admin` maken). De tests die daarover gaan werden toen netjes rood.
 
 ### Resultaat
 
-Alle tests slagen: **82 tests, 197 controles (assertions)**.
+**182 tests, 420 assertions, alles groen.**
 
 ![Testresultaten](UserControllerTest.png)
 
 ### Nog te doen
 
-| Punt | Story |
-|---|---|
-| Feature tests voor `ClientController` en `ContactPersonController` | #39 |
-| Unit test: een contactpersoon hoort bij de juiste klant | #39 |
-| Feature test: een `pending`-gebruiker krijgt 403 op `/dashboard` en een niet-ingelogde gebruiker wordt doorgestuurd naar `/login` | #37 |
+- Echte feature tests voor `ClientController`, `ContractorController` en `ContactPersonController` (nu checkt alleen een route-test of ze bereikbaar zijn) (#39)
+- Een test dat `/dashboard` een niet-ingelogde gebruiker naar `/login` stuurt en een `pending` gebruiker een 403 geeft (#37)
